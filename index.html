@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sun engine</title>
+<meta name="description" content="A power plant that runs all night on this morning's sun. Follow one line of light through it, then step inside eight machines and run them yourself.">
+<meta name="theme-color" content="#0b0d0e">
+<meta property="og:type" content="website"><meta property="og:title" content="Sun engine"><meta property="og:description" content="Follow one line of light through a solar power plant, then run the machines yourself."><meta property="og:image" content="assets/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A red sun behind the tower of a solar power plant"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo/sun-engine-small.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-180.png"><link rel="manifest" href="site.webmanifest">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://api.fontshare.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link data-font rel="stylesheet" media="print" onload="this.media='all'" href="https://api.fontshare.com/v2/css?f[]=nippo@400&display=swap"><link data-font rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&family=IBM+Plex+Sans+JP&display=swap"><link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","gsap":"https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"><link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/app.js">
+<link rel="modulepreload" href="src/data/film.js">
+<link rel="modulepreload" href="src/data/machines.js">
+<link rel="modulepreload" href="src/data/marks.js">
+<link rel="modulepreload" href="src/data/names.js">
+<link rel="modulepreload" href="src/math.js">
+<link rel="modulepreload" href="src/pages/facts.js">
+<link rel="modulepreload" href="src/pages/film.js">
+<link rel="modulepreload" href="src/pages/machine.js">
+<link rel="modulepreload" href="src/pages/now.js">
+<link rel="modulepreload" href="src/pages/plan.js">
+<link rel="modulepreload" href="src/pages/tour.js">
+<link rel="modulepreload" href="src/site/ending.js">
+<link rel="modulepreload" href="src/site/flight.js">
+<link rel="modulepreload" href="src/site/mark.js">
+<link rel="modulepreload" href="src/site/opening.js">
+<link rel="modulepreload" href="src/site/places.js">
+<link rel="modulepreload" href="src/site/quality.js">
+<link rel="modulepreload" href="src/site/scroll.js">
+<link rel="modulepreload" href="src/site/sound.js">
+<link rel="modulepreload" href="src/site/soundbutton.js">
+<link rel="modulepreload" href="src/site/turn.js">
+<link rel="modulepreload" href="src/site/wipe.js">
+<link rel="modulepreload" href="src/world/beam.js">
+<link rel="modulepreload" href="src/world/drift.js">
+<link rel="modulepreload" href="src/world/engine.js">
+<link rel="modulepreload" href="src/world/film.js">
+<link rel="modulepreload" href="src/world/lens.js">
+<link rel="modulepreload" href="src/world/materials.js">
+<link rel="modulepreload" href="src/world/mirrors.js">
+<link rel="modulepreload" href="src/world/parts.js">
+<link rel="modulepreload" href="src/world/plant.js">
+<link rel="modulepreload" href="src/world/sphere.js">
+<link rel="modulepreload" href="src/world/state.js">
+<link rel="modulepreload" href="src/world/strings.js"></head><body class="wait">
+<canvas id="film" role="img" aria-label="A solar power plant in a round wall. One line of light goes through every machine. By day the plant is solid, at night only its drawing is left."></canvas>
+
+<header id="bar">
+  <a id="home" href="#film" aria-label="Sun engine, back to the light"><svg viewBox="-50 -50 100 100" aria-hidden="true"></svg></a>
+  <nav aria-label="Main"><a href="#plan">Plan</a><a href="#now">Right now</a><a href="#facts">Facts</a></nav>
+  <button id="sound" class="plain" aria-pressed="false" title="Turn the sound on"><svg viewBox="0 0 24 16" aria-hidden="true"><path class="flat" d="M0 8H24"/><path class="wave" d="M0 8L3 3L9 13L15 3L21 13L24 8"/></svg>Sound</button>
+  <i id="along" aria-hidden="true"></i>
+</header>
+
+<main>
+  <h1 id="title">Sun<br>engine</h1>
+  <section id="filmui" aria-label="A day in the plant">
+    <div id="hint"><p>A power plant that runs all night on this morning's sun.</p><div><button id="begin">Follow the light</button><span>with sound, or scroll</span></div></div>
+    <div id="chapter" aria-live="polite"></div>
+    <ol id="rail" class="rail"></ol>
+    <div id="reel"><p id="hour" aria-hidden="true"></p><button id="play">Follow the light</button></div>
+  </section>
+  <section id="room" hidden></section>
+  <section id="plan" hidden aria-labelledby="planh"><h2 id="planh" tabindex="-1">Plan</h2><p class="lead">The plant from straight above. North is up. Choose a machine and go inside.</p><svg id="leads" aria-hidden="true"></svg><ul></ul></section>
+  <section id="now" hidden aria-labelledby="nowh"><p id="nowclock" class="big"></p><h2 id="nowh" tabindex="-1">The plant, right now</h2><p id="nowsay" class="lead" aria-live="polite"></p><p class="small"><b id="nowfull"></b> left in the hot tank. The plant follows the clock of your device. Drag to look around.</p></section>
+
+  <article id="tour" hidden aria-labelledby="tourh">
+    <a class="back" href="#facts">Back to the facts</a>
+    <ol id="way" class="rail night"></ol>
+    <section class="stop first" data-stop="all"><div class="is"><h2 id="tourh" tabindex="-1">What is real</h2><p>Sun engine does not exist. Almost everything in it does. Solid means real.</p></div><div class="not"><h3>What is not</h3><p>Lines mean I imagined it. Scroll, and the cut goes through every machine.</p></div></section>
+    <section class="stop" data-stop="bawana"><div class="is"><h3>Bawana</h3><p>I studied chemical engineering and did my industrial training in a real plant, PPCL in Bawana, Delhi: four gas turbines, two steam turbines, 1,500 megawatts. That time inspired me to imagine a plant of my own. <a href="http://www.ipgcl-ppcl.gov.in/powerstations.htm">PPCL</a></p></div><div class="not"><h3>The fire</h3><p>Bawana burns natural gas. Here the sun makes the heat. In both, steam turns a shaft, and the shaft feeds the grid.</p></div></section>
+    <section class="stop" data-stop="tower"><div class="is"><h3>565 °C</h3><p>Real solar towers heat their salt to this temperature. After its work it comes back at 290 °C. <a href="https://www.osti.gov/servlets/purl/1088078">Sandia National Laboratories</a></p></div><div class="not"><h3>One line</h3><p>In a real plant the sunlight ends here, at the tower. After that it is heat, then steam, then electricity. The line keeps going, so you can follow it.</p></div></section>
+    <section class="stop" data-stop="tanks"><div class="is"><h3>Ten hours</h3><p>A full tank lasts this long at full power. Crescent Dunes in Nevada was built for the same time. It also shows how hard this is: its hot tank leaked, and the company that owned it went bankrupt twice, in 2020 and 2026. <a href="https://en.wikipedia.org/wiki/Crescent_Dunes_Solar_Energy_Project">Crescent Dunes</a></p></div><div class="not"><h3>The colour</h3><p>Orange means hot on this site. It is a sign, not a picture of how melted salt looks.</p></div></section>
+    <section class="stop" data-stop="dial"><div class="is"><h3>27 degrees</h3><p>The slope of the long edge. It follows the Samrat Yantra in Jaipur, a stone sun clock more than 22 metres high. <a href="https://en.wikipedia.org/wiki/Jantar_Mantar,_Jaipur">Jantar Mantar</a></p></div><div class="not"><h3>The date</h3><p>Every day here is the 20th of March, when day and night are almost equally long.</p></div></section>
+    <section class="stop" data-stop="turbine"><div class="is"><h3>50 Hz</h3><p>The beat of the grid in India, Europe and most of the world. A shaft with one magnet pair has to turn exactly 3,000 times a minute. <a href="https://en.wikipedia.org/wiki/Utility_frequency">Utility frequency</a></p></div><div class="not"><h3>The size</h3><p>It is drawn far too big, so a camera can fly through it. It also turns slower than its number says, or you would only see a blur.</p></div></section>
+    <section class="stop" data-stop="cooler"><div class="is"><h3>Straight lines</h3><p>The curve really is made of straight lines. The shape is called a hyperboloid. <a href="https://en.wikipedia.org/wiki/Hyperboloid_structure">Hyperboloid structure</a></p></div><div class="not"><h3>The circle</h3><p>It looks as if the plant runs by itself. No machine does. This one needs the sun every day, and some water is always lost as steam. Cooling with dry air uses about 95% less. <a href="https://www.eia.gov/todayinenergy/detail.php?id=36773">EIA</a></p></div></section>
+    <section class="stop" data-stop="well"><div class="is"><h3>Chand Baori</h3><p>The stairs follow this well in Rajasthan. The real one has 3,500 steps. <a href="https://en.wikipedia.org/wiki/Chand_Baori">Chand Baori</a></p></div><div class="not"><h3>The neighbours</h3><p>There the double stairs cover three sides, here all four. And I know of no place with a sun clock, a stepped well and a salt tower inside one wall. Here they belong together, because each one lives from the sun or the rain.</p></div></section>
+    <div class="out"></div>
+  </article>
+  <article id="facts" hidden aria-labelledby="factsh"><div class="paper"><svg id="thread" aria-hidden="true"><path/><path class="tip" d="M-3.3-8H3.3L8-3.3V3.3L3.3 8H-3.3L-8 3.3V-3.3Z"/></svg>
+    <h2 id="factsh" tabindex="-1">Facts</h2>
+    <p class="lead">Sun engine does not exist. Almost everything in it does. This page says which is which.</p>
+    <a id="cut" class="band" href="#tour"><span class="what"><b>See it cut in half</b><span>A tour through the plant with seven stops. Solid is real, lines are imagined. At the end you are back here.</span><em class="button">Start the tour</em></span><span class="marks" aria-hidden="true"></span></a>
+    <section><h3>Real</h3><dl>
+      <div class="row"><dt>Bawana</dt><dd>I studied chemical engineering and did my industrial training in a real plant, PPCL in Bawana, Delhi: four gas turbines, two steam turbines, 1,500 megawatts. That time inspired me to imagine a plant of my own. <a href="http://www.ipgcl-ppcl.gov.in/powerstations.htm">PPCL</a></dd><dd class="fig" data-fig="bawana" aria-hidden="true"></dd></div>
+      <div class="row"><dt>290 °C and 565 °C</dt><dd>The temperatures of the cooler and the hot salt tank in real tower plants. <a href="https://www.osti.gov/servlets/purl/1088078">Sandia National Laboratories</a></dd><dd class="fig" data-fig="heat" aria-hidden="true"></dd></div>
+      <div class="row"><dt>Ten hours</dt><dd>How long a full tank lasts at full power. Crescent Dunes in Nevada was built for the same time. It also shows how hard this is: its hot tank leaked, and the company that owned it went bankrupt twice, in 2020 and 2026. <a href="https://en.wikipedia.org/wiki/Crescent_Dunes_Solar_Energy_Project">Crescent Dunes</a></dd><dd class="fig" data-fig="hours" aria-hidden="true"></dd></div>
+      <div class="row"><dt>27 degrees</dt><dd>The slope of the sun clock. It follows the Samrat Yantra in Jaipur, a stone sun clock more than 22 metres high. <a href="https://en.wikipedia.org/wiki/Jantar_Mantar,_Jaipur">Jantar Mantar</a></dd><dd class="fig" data-fig="slope" aria-hidden="true"></dd></div>
+      <div class="row"><dt>50 Hz</dt><dd>The speed of the grid in India, Europe and most of the world. A shaft with one magnet pair has to turn exactly 3,000 times a minute. <a href="https://en.wikipedia.org/wiki/Utility_frequency">Utility frequency</a></dd><dd class="fig" data-fig="beat" aria-hidden="true"></dd></div>
+      <div class="row"><dt>Straight lines</dt><dd>The curve of the cooling tower really is made of straight lines. It is called a hyperboloid. <a href="https://en.wikipedia.org/wiki/Hyperboloid_structure">Hyperboloid structure</a></dd><dd class="fig" data-fig="strings" aria-hidden="true"></dd></div>
+      <div class="row"><dt>The well</dt><dd>Its stairs follow Chand Baori in Rajasthan, which has 3,500 steps. There the double stairs cover three sides, here all four. <a href="https://en.wikipedia.org/wiki/Chand_Baori">Chand Baori</a></dd><dd class="fig" data-fig="stairs" aria-hidden="true"></dd></div>
+      <div class="row"><dt>It does not run by itself</dt><dd>No machine does. This one needs the sun every day, and some water is always lost as steam.</dd><dd class="fig" data-fig="loop" aria-hidden="true"></dd></div>
+      <div class="row"><dt>Every number on the screen</dt><dd>Almost all of them are worked out while you watch. The count of mirrors on target is a real count: there are 640 in this model, as many as in this drawing.</dd><dd class="fig" data-fig="mirrors" aria-hidden="true"></dd></div>
+    </dl></section>
+    <section class="made"><h3>Imagined</h3><dl>
+      <div class="row"><dt>One line of light</dt><dd>In a real plant the sunlight ends at the tower. After that it is heat, then steam, then electricity. The line keeps going, so you can follow it.</dd><dd class="fig" data-fig="line" aria-hidden="true"></dd></div>
+      <div class="row"><dt>The turbine</dt><dd>It is drawn far too big, so a camera can fly through it. It also turns slower than its number says, or you would only see a blur.</dd><dd class="fig" data-fig="size" aria-hidden="true"></dd></div>
+      <div class="row"><dt>The sun</dt><dd>Every day here is the 20th of March, when day and night are almost equally long.</dd><dd class="fig" data-fig="day" aria-hidden="true"></dd></div>
+      <div class="row"><dt>The neighbours</dt><dd>I know of no place with a sun clock, a stepped well and a salt tower inside one wall. Here they belong together because each one lives from the sun or the rain.</dd><dd class="fig" data-fig="ring" aria-hidden="true"></dd></div>
+    </dl></section>
+    <section><h3>The sound</h3><dl>
+      <div class="row"><dt>No recordings</dt><dd>The browser makes every sound while you watch. The tones are built from 50 Hz, the beat of the grid, and its multiples. Wind, fire and steam are made from noise.</dd><dd class="fig" data-fig="waves" aria-hidden="true"></dd></div>
+    </dl></section>
+    <a id="live" class="band" href="#now"><span class="what"><b>Right now, <span id="livetime"></span></b><span><span id="livesay"></span> Hot tank: <span id="livefull"></span>.</span><em class="button">Look at the plant</em></span><span class="fig" data-fig="today" aria-hidden="true"></span></a>
+    <p class="by">Imagined and made by <span class="me">Asad&nbsp;Khan</span>.</p>
+    <p class="code">2026. Built with <a href="https://threejs.org">three.js</a> and <a href="https://gsap.com">GSAP</a>, without any 3D models: every machine is drawn by code. Set in <a href="https://www.fontshare.com/fonts/nippo">Nippo</a> and <a href="https://fonts.google.com/specimen/IBM+Plex+Sans+JP">IBM Plex Sans JP</a>.</p>
+    <p class="go"><a class="button" href="#film">Back to the light</a></p>
+  </div></article>
+
+  <section id="end" aria-label="End"><svg id="endmark" viewBox="-50 -50 100 100" role="img" aria-label="Sun engine logo"></svg><p class="word" aria-hidden="true"><span>Sun</span> <span>engine</span></p><p class="last">Tomorrow morning the tank fills again.</p><p id="after"><a class="button" href="#plan">Run the machines</a><button id="again">Watch again</button></p></section>
+</main>
+
+<div id="wipe" aria-hidden="true"><i></i><i></i><b></b></div>
+<div id="intro" aria-hidden="true"><i></i><i></i><div id="glow"></div><div id="intromark"><svg id="ray" viewBox="-50 -50 100 100"><path pathLength="1"/><path pathLength="1"/><path pathLength="1"/></svg></div><svg id="ember" viewBox="-50 -50 100 100"><path d="M3.935 -9.5L9.5 -3.935L9.5 3.935L3.935 9.5L-3.935 9.5L-9.5 3.935L-9.5 -3.935L-3.935 -9.5Z"/><path class="flash" d="M3.935 -9.5L9.5 -3.935L9.5 3.935L3.935 9.5L-3.935 9.5L-9.5 3.935L-9.5 -3.935L-3.935 -9.5Z"/></svg></div>
+<div id="nogl" hidden><h2>Sun engine</h2><p>This film needs WebGL 2, and this browser cannot run it. Try a current version of Chrome, Edge, Firefox or Safari.</p></div>
+<noscript><div id="nojs"><h2>Sun engine</h2><p>This site is a film drawn live by your computer. It needs JavaScript.</p></div></noscript>
+<div id="length"></div>
+<div id="late" hidden><h2>Sun engine</h2><p>A part of this site did not arrive. Check your connection, then load the page again. Older browsers cannot open it at all.</p><button onclick="location.reload()">Load again</button></div>
+<script>(function(){function late(){var l=document.getElementById('late');if(l&&!('ready' in document.documentElement.dataset))l.hidden=false}addEventListener('error',function(e){if(e.target&&e.target.type==='module')late()},true);setTimeout(late,20000)})()</script>
+<script type="module" src="src/main.js"></script></body></html>

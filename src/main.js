@@ -36,7 +36,9 @@ let drawn = null;
 function tick(ms) {
   requestAnimationFrame(tick);
   const page = here();
-  if (app.covered || !due(ms, page.flat)) return;
+  if (app.covered) return;
+  if (app.cutting && ms - last * 1000 < 27) return; // in this one second the cut has to be smooth, and the plant behind it hardly moves
+  if (!due(ms, page.flat)) return;
   const time = ms / 1000 + 8;
   const since = ms / 1000 - last;
   const dt = Math.min(0.05, since);
@@ -58,30 +60,44 @@ function tick(ms) {
 
   const film = app.mode === 'film';
   const [mood, near] = machineMood[app.mode] ?? [];
+  sound.play(filmPage.p);
   sound.run(ms, S, film ? (ending.shown ? { mood: 'quiet', near: {} } : filmMood(filmPage.p)) : { mood, near });
-  if (app.begun && S) watch(since, ms, !flight.on && (!film || (filmPage.resting && !ending.shown)), S);
+  if (app.begun && S) watch(since, ms, !flight.on && (!film || (filmPage.resting && !ending.shown)));
 }
 
 // ---------------------------------------------------------------- the start
-async function fonts() {
-  const sheets = $$('link[data-font]').map((l) => l.media === 'all' || new Promise((r) => (l.onload = l.onerror = r)));
-  await Promise.all(sheets);
-  const japanese = Object.values(NAMES).map((n) => n[1]);
-  await Promise.all([
-    document.fonts.load('400 40px Nippo', 'Sun engine'),
-    document.fonts.load('400 20px "IBM Plex Sans"'),
-    document.fonts.load('400 20px "IBM Plex Sans JP"', japanese.join('')),
-  ]);
+// The two fonts everybody sees at once. Their addresses stand in index.html. If one has moved, its normal style sheet is asked
+const MAIN = { Nippo: 'https://api.fontshare.com/v2/css?f[]=nippo@400&display=swap', 'IBM Plex Sans': 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap' };
+async function font(name) {
+  const get = () => document.fonts.load(`400 40px "${name}"`, 'Sun engine');
+  await get().catch(async () => {
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: MAIN[name] });
+    await new Promise((r) => {
+      link.onload = link.onerror = r;
+      document.head.append(link);
+    });
+    await get();
+  });
 }
-const fontsReady = Promise.race([fonts(), wait(4000)]).catch(() => {}); // a slow font never stops the film
+async function japanese() {
+  await Promise.all($$('link[data-font]').map((l) => l.media === 'all' || new Promise((r) => (l.onload = l.onerror = r))));
+  await document.fonts.load('400 20px "IBM Plex Sans JP"', Object.values(NAMES).map((n) => n[1]).join(''));
+}
+const mainFonts = Promise.all(Object.keys(MAIN).map(font));
+const allFonts = Promise.all([mainFonts, japanese()]);
+const inTime = Promise.race([mainFonts, wait(8000)]).catch(() => {}); // a slow font never stops the film for long
 
 async function prepare(step = () => {}, measure = true) {
-  await fontsReady;
+  await inTime;
   step(0.15);
   await breath();
   sound.prepare();
   await breath();
   app.engine.setType(app.engine.portrait);
+  let drawn = false; // the big words are made again if a font comes later than this
+  allFonts.then(() => drawn && app.engine.setType(app.engine.portrait)).catch(() => {});
+  await breath();
+  drawn = true;
   if (measure) await warmUp(filmPage.still, [0, 0.3, 0.6, 0.9].map(filmPage.dawn), step);
 }
 function begin() {
@@ -100,6 +116,13 @@ function start() {
   if (asked() !== 'film') show(asked());
   requestAnimationFrame(tick);
 }
+
+addEventListener('pagehide', () => {
+  app.engine.free();
+  sound.free();
+});
+addEventListener('pageshow', (ev) => ev.persisted && location.reload()); // back from another page: everything was given back, so it starts again
+if (options.record) import('./site/recorder.js').then((r) => r.record());
 
 if (options.debug)
   window.site = {
@@ -122,6 +145,8 @@ if (options.debug)
       return app.mode;
     },
     sound: () => sound.state,
+    music: () => sound.music,
+    parts: () => sound.parts,
   };
 
 if (options.quick) {

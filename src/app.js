@@ -12,12 +12,13 @@ export const breath = () => Promise.race([nextFrame(), wait(50)]);
 /** True for visitors who asked their device for less motion. */
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// ?p=0.35 shows one moment of the film, ?quick skips the opening, ?debug puts window.site on the page
+// ?p=0.35 shows one moment of the film, ?quick skips the opening, ?debug puts window.site on the page, ?record writes down every freeze
 const params = new URLSearchParams(location.search);
 export const options = {
   at: params.get('p'),
   quick: params.has('p') || params.has('quick'),
   test: params.has('test'),
+  record: params.has('record'),
   debug: ['p', 'quick', 'debug'].some((k) => params.has(k)),
 };
 
@@ -26,6 +27,7 @@ export const app = {
   mode: 'film', // the place we are at: film, plan, now, real, facts, or the id of a machine
   begun: false, // the opening is over
   covered: false, // the opening hides the plant, so it is not drawn
+  cutting: false, // the cut of the opening is moving, and nobody has touched anything yet
   hit: () => {}, // plays one short sound, set in site/soundbutton.js
 };
 

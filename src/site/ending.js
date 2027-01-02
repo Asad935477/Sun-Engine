@@ -3,6 +3,7 @@
 import gsap from 'gsap';
 import { $, app, calm } from '../app.js';
 import { drawMark } from './mark.js';
+import { sound } from './soundbutton.js';
 
 const mark = drawMark($('#endmark'));
 let shown = false;
@@ -62,6 +63,7 @@ export const ending = {
     shown = on;
     document.body.classList.toggle('over', on);
     $('#filmui').inert = on;
+    sound.logo(on);
     if (on) {
       clear();
       app.hit('logo');

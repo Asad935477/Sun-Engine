@@ -1,7 +1,7 @@
 // The film: the scroll moves you through it, from the first sun to the ring seen from above.
 import { $, $$, app, calm, icon, nameOf, options, put } from '../app.js';
 import { clamp, ease, follow, mix, spring, step } from '../math.js';
-import { ACCENTS, CHAPTERS, CUES } from '../data/film.js';
+import { ACCENTS, CHAPTERS, CUES, LOGO } from '../data/film.js';
 import { MACHINES, clock } from '../data/machines.js';
 import { makeFilm, makePace } from '../world/film.js';
 import { flight } from '../site/flight.js';
@@ -207,7 +207,7 @@ export const filmPage = {
     body.classList.toggle('first', first);
     far.style.transform = `scaleY(${along(p).toFixed(4)})`;
     if (app.engine.portrait) $('#along').style.transform = `scaleX(${p.toFixed(4)})`; // on this element only. On the whole page it would cost a pause every few seconds
-    ending.set(app.begun && p > 0.992 && !flight.on);
+    ending.set(app.begun && p > LOGO && !flight.on);
     put($('#hour'), clock(drawn.hour));
     return { S: drawn, night: isNight(drawn, CUES.nightPage), nightMenu: isNight(drawn, CUES.nightMenu) };
   },

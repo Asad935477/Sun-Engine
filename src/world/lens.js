@@ -5,13 +5,16 @@ import { U, v } from './materials.js';
 const FULL = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 export function lens(renderer) {
   const target = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...o }),
+    // Half as much memory to read and write as normal, which is what slows down a chip that shares its memory with the computer. Less fine colours, but the grain hides that
+    light = renderer.extensions.has('EXT_color_buffer_float') ? { format: THREE.RGBFormat, internalFormat: 'R11F_G11F_B10F' } : {},
     scene = target({
+      ...light,
       samples: 4,
       depthBuffer: true,
       depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType),
     }),
     half = [target(), target()],
-    glow = [0, 1, 2, 3].map(() => [target(), target()]),
+    glow = [0, 1, 2, 3].map(() => [target(light), target(light)]),
     cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
     quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)),
     stage = new THREE.Scene();

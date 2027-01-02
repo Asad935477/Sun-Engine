@@ -50,7 +50,9 @@ export const EVENING = `
   uniform vec3 uDir;
   varying vec3 vW;
   ${NOISE} float night(){
-    return uFront + dot(vW, uDir) + uRag * ((soft(vW.xz * .45 + vW.y * .3) - .5) * 5. + (soft(vW.zy * 2.3) - .5) * 1.2);
+    float n = uFront + dot(vW, uDir);
+    if (abs(n) > 14.) return n; // far from the edge nobody sees how torn it is, and most of the plant is far from it
+    return n + uRag * ((soft(vW.xz * .45 + vW.y * .3) - .5) * 5. + (soft(vW.zy * 2.3) - .5) * 1.2);
   }
 `;
 // Melting away. A machine that is not needed is taken down from the top, along a glowing edge, and comes back the same way.
@@ -115,27 +117,28 @@ export function solid(color, { glass = false, tones = true, shown = whole() } = 
       .replace('#include <common>', '#include <common>\n' + EVENING + GLOW + MELT)
       .replace(
         '#include <clipping_planes_fragment>',
-        `#include <clipping_planes_fragment>\nfloat nn = night(), mm = melted(vW); if (mm > 0.) discard; ${glass ? 'if (nn > 0.) discard;' : ''}`,
+        `#include <clipping_planes_fragment>\nfloat nn = night(), mm = melted(vW); if (mm > 0.) discard;
+        float st = (vW.x - vW.z * .8 + vW.y) * 3.2, fw = fwidth(st);
+        vec3 nw = normalize(cross(dFdx(vW), dFdy(vW)));
+        if (nn > 0.) {
+          // At night there is no sun to work out, only the glow of what is hot
+          ${glass ? 'discard;' : ''}
+          vec3 l = normalize(uTip - vW);
+          vec3 c = vec3(.0036, .0043, .0048) * (1. + .8 * abs(nw.y)) + glow(vW) * .085 * (.35 + .65 * abs(dot(nw, l))) + vec3(1., .09, .015) * 2.2 * seam(mm);
+          gl_FragColor = vec4(uSplit > .5 ? c : mix(c, fogColor, smoothstep(fogNear, fogFar, vFogDepth)), 1.);
+          return;
+        }`,
       )
       // Shade is hatched at 45 degrees, like on a drawing. The hatching fades before it gets finer than the pixels
       .replace(
         '#include <opaque_fragment>',
         `
-          float lum = dot(outgoingLight, vec3(.3, .6, .1)) / max(.001, dot(diffuseColor.rgb, vec3(.3, .6, .1))), st = (vW.x - vW.z * .8 + vW.y) * 3.2, fw = fwidth(st), hatch = 1. - smoothstep(.13 - fw * .5, .13 + fw * .5, abs(fract(st) - .5));
+          float lum = dot(outgoingLight, vec3(.3, .6, .1)) / max(.001, dot(diffuseColor.rgb, vec3(.3, .6, .1))), hatch = 1. - smoothstep(.13 - fw * .5, .13 + fw * .5, abs(fract(st) - .5));
           outgoingLight *= 1. - hatch * .34 * (1. - smoothstep(.42, .62, lum)) * (1. - smoothstep(.16, .5, fw));
           outgoingLight *= .97 + .06 * soft(vW.xz * 1.7 + vW.y * 2.3);
-          if (nn > 0.) {
-            vec3 nw = normalize(cross(dFdx(vW), dFdy(vW))), l = normalize(uTip - vW);
-            outgoingLight = vec3(.0036, .0043, .0048) * (1. + .8 * abs(nw.y)) + glow(vW) * .085 * (.35 + .65 * abs(dot(nw, l)));
-          }
           #include <opaque_fragment>
-          gl_FragColor.rgb += vec3(1., .09, .015) * 2.2 * max(smoothstep(-.55, 0., nn) * step(nn, 0.), seam(mm));
-          vec3 clear = gl_FragColor.rgb;
+          gl_FragColor.rgb += vec3(1., .09, .015) * 2.2 * max(smoothstep(-.55, 0., nn), seam(mm));
         `,
-      )
-      .replace(
-        '#include <fog_fragment>',
-        '#include <fog_fragment>\nif (uSplit > .5 && nn > 0.) gl_FragColor.rgb = clear;',
       );
   };
   m.customProgramCacheKey = () => 'solid' + glass + tones;
@@ -186,7 +189,7 @@ export function lines(day = 0.5, night = 0.9, { behind = false, far = 1, shown =
         float mm = melted(vW);
         if (mm > 0.) discard;
         float nn = night(), dark = step(0., nn), rank = mix(1. - smoothstep(14., 80., vD) * .8, 1., smoothstep(.4, .9, vE));
-        vec3 g = glow(vW);
+        vec3 g = nn > 0. ? glow(vW) : vec3(0.);
         float a = mix(uD, uN, dark) * vE * rank * (1. - fogged(vD * uFar));
         vec3 c = mix(vec3(.004), vec3(.8, .8, .77) + g * 2.2 + vec3(6., .7, .1) * exp(-max(nn, 0.) * .7), dark) + vec3(4., .5, .08) * seam(mm);
         ${behind ? 'a *= dark;' : ''} a = min(1., a + dark * min(.4, dot(g, vec3(.3))) * vE) * mix(1., uSoft, dark);
@@ -252,14 +255,13 @@ export function dome() {
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
-      depthTest: false,
       uniforms: share(...SK, 'uDir', 'uSplit'),
       vertexShader: `
           varying vec3 vP;
           void main(){
             vP = position;
             vec4 q = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.);
-            gl_Position = q;
+            gl_Position = q.xyww; // as far away as possible
           }
         `,
       fragmentShader: `
@@ -281,7 +283,7 @@ export function dome() {
     }),
   );
   m.frustumCulled = false;
-  m.renderOrder = -10;
+  m.renderOrder = 10; // after everything solid, so only the sky you can see is painted
   return m;
 }
 export function stars(count = 1500) {
@@ -486,6 +488,10 @@ export function water() {
 }
 
 // Words that stand in the landscape. They are hidden by whatever is in front of them, and turn with the evening
+/** Draws all big words again. Only needed after the graphics driver crashed. */
+const words = [];
+export const drawWords = () => words.forEach((draw) => draw());
+
 export function word(text, small, height, px = 256) {
   const c = document.createElement('canvas'),
     x = c.getContext('2d'),
@@ -495,19 +501,26 @@ export function word(text, small, height, px = 256) {
   const w = Math.ceil(x.measureText(text).width + px * 0.1),
     up = small ? 0.42 : 0,
     h = Math.ceil(px * (1.24 + up));
-  c.width = w;
-  c.height = h;
-  x.font = F;
-  x.letterSpacing = `${-px * 0.03}px`;
-  x.fillStyle = '#fff';
-  x.textBaseline = 'alphabetic';
-  x.fillText(text, px * 0.04, px * (0.9 + up));
-  if (small) {
-    x.font = `400 ${px * 0.2}px "IBM Plex Sans JP", sans-serif`;
-    x.letterSpacing = `${px * 0.03}px`;
-    x.fillText(small, px * 0.075, px * 0.24);
-  }
+  const draw = () => {
+    c.width = w;
+    c.height = h;
+    x.fillRect(0, 0, w, h); // white on black, so one value for each pixel is enough and not four
+    x.font = F;
+    x.letterSpacing = `${-px * 0.03}px`;
+    x.fillStyle = '#fff';
+    x.textBaseline = 'alphabetic';
+    x.fillText(text, px * 0.04, px * (0.9 + up));
+    if (small) {
+      x.font = `400 ${px * 0.2}px "IBM Plex Sans JP", sans-serif`;
+      x.letterSpacing = `${px * 0.03}px`;
+      x.fillText(small, px * 0.075, px * 0.24);
+    }
+  };
+  draw();
+  words.push(draw);
   const t = new THREE.CanvasTexture(c);
+  t.format = THREE.RedFormat;
+  t.onUpdate = () => (c.width = c.height = 1); // the graphics chip has it now, so the drawing can go
   t.anisotropy = 8;
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -534,7 +547,7 @@ export function word(text, small, height, px = 256) {
           uniform sampler2D t;
           uniform float uShow, uInk;
           ${EVENING} void main(){
-            float a = texture2D(t, v).a * uInk;
+            float a = texture2D(t, v).r * uInk;
             a *= step(v.x * .75 + (1. - v.y) * .25, uShow);
             if (a < .02) discard;
             gl_FragColor = vec4(night() > 0. ? vec3(.8, .8, .77) : vec3(.0035), a);

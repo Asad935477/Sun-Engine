@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, ease, mix, step } from '../math.js';
 import { CHAPTERS } from '../data/film.js';
 import { build, land, LAT } from './plant.js';
-import { U, INK, PAPER, HEAT, solid, lines, shade, hot, salt, dome, stars, water, word } from './materials.js';
+import { U, INK, PAPER, HEAT, solid, lines, shade, hot, salt, dome, stars, water, word, drawWords } from './materials.js';
 import { mirrors } from './mirrors.js';
 import { lens } from './lens.js';
 import { makeBeam } from './beam.js';
@@ -16,8 +16,8 @@ import { PARTS, sunAt } from './state.js';
 // max: pixel ratio. cap: pixels in all. soft: soft focus. samples: smooth edges. shade: size of the shadow picture. drops: how much steam. light: skips what is hard to see
 const LEVELS = [
   { max: 1.5, cap: 3.2e6, soft: true, samples: 4, shade: 3072 },
-  { max: 1.5, cap: 1.8e6, soft: true, samples: 4, shade: 2048 },
-  { max: 1.25, cap: 1.3e6, soft: false, samples: 4, shade: 2048 },
+  { max: 1.5, cap: 1.35e6, soft: true, samples: 4, shade: 2048 },
+  { max: 1.25, cap: 1.15e6, soft: false, samples: 4, shade: 2048 },
   { max: 1, cap: 8e5, soft: false, samples: 2, shade: 1024 },
   { max: 1, cap: 4.4e5, soft: false, samples: 0, shade: 1024, drops: 0.5 },
   { max: 0.8, cap: 2.4e5, soft: false, samples: 0, shade: 512, drops: 0.25, light: true },
@@ -84,6 +84,15 @@ export function create(canvas, { calm = false, names = {} } = {}) {
   function setType(low) {
     const put = (id, big, ja, { at, turn, tall }) => {
       const m = word(big, ja, tall, low ? 128 : 256);
+      const old = type[id]; // the font came late, so this word is drawn again
+      if (old) {
+        m.visible = old.visible;
+        m.material.uniforms.uShow.value = old.material.uniforms.uShow.value;
+        world.remove(old);
+        for (const u of Object.values(old.material.uniforms)) if (u.value?.isTexture) u.value.dispose();
+        old.material.dispose();
+        old.geometry.dispose();
+      }
       m.position.set(...at);
       m.rotation.y = turn;
       world.add(m);
@@ -134,7 +143,16 @@ export function create(canvas, { calm = false, names = {} } = {}) {
   }
   addEventListener('resize', size);
   size(true);
-  canvas.addEventListener('webglcontextrestored', () => (shadowKey = ''));
+  // A graphics driver can crash and start again. Then everything has to go to the chip once more
+  let lost = false;
+  canvas.addEventListener('webglcontextlost', () => (lost = true));
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false;
+    shadowKey = '';
+    drawWords();
+    size(true);
+    setType(portrait);
+  });
 
   // ---------------------------------------------------------------- drawing one state
   const V = () => new THREE.Vector3();
@@ -294,7 +312,34 @@ export function create(canvas, { calm = false, names = {} } = {}) {
     }
   }
 
+  // After every picture a sign goes to the graphics chip. When it comes back, the chip has finished that picture
+  const signs = [];
+  /** How far behind the chip is: how many pictures it still has to draw, and for how long the oldest one has been waiting */
+  function behind() {
+    const gl = renderer.getContext();
+    while (signs.length && (lost || gl.getSyncParameter(signs[0].sign, gl.SYNC_STATUS) === gl.SIGNALED)) gl.deleteSync(signs.shift().sign);
+    return { pictures: signs.length, ms: signs.length ? performance.now() - signs[0].at : 0 };
+  }
   function draw(S, time, dt) {
+    if (lost) return;
+    if (!probe) {
+      paint(S, time, dt);
+      const gl = renderer.getContext();
+      const sign = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (sign) signs.push({ sign, at: performance.now() });
+      return;
+    }
+    finish();
+    const start = performance.now();
+    paint(S, time, dt);
+    finish();
+    probe.took.push(performance.now() - start);
+    if (probe.took.length < 7) return;
+    const { took, done } = probe;
+    probe = null;
+    done(took.slice(1).sort((a, b) => a - b)[1]); // the first one may still build something, and the fastest can be luck
+  }
+  function paint(S, time, dt) {
     if (wanted !== level) {
       level = wanted;
       size(true);
@@ -313,17 +358,27 @@ export function create(canvas, { calm = false, names = {} } = {}) {
     return { x: ((v1.x + 1) / 2) * W, y: ((1 - v1.y) / 2) * H, on: v1.z < 1 };
   }
 
-  /** How long one picture really takes on this device, in milliseconds. Reading one pixel makes the graphics chip finish first. */
-  function cost(S) {
+  const pixel = new Uint8Array(4);
+  /** Reading one pixel makes the graphics chip finish first. */
+  function finish() {
     const gl = renderer.getContext();
-    const pixel = new Uint8Array(4);
+    renderer.setRenderTarget(null);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  }
+  /** Times the next pictures while they are drawn anyway, so nobody sees the measurement. done(ms) */
+  let probe = null;
+  function time(done) {
+    probe = { took: [], done };
+  }
+
+  /** How long one picture really takes on this device, in milliseconds. This stops everything for a moment, so it is only for the opening. */
+  function cost(S, many = 1) {
     let best = 1e9;
     for (let i = 0; i < 4; i++) {
       const start = performance.now();
-      draw(S, 8 + i, 0.016);
-      renderer.setRenderTarget(null);
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-      const took = performance.now() - start;
+      for (let k = 0; k < many; k++) draw(S, 8 + i, 0.016);
+      finish();
+      const took = (performance.now() - start) / many;
       if (i && took > 90) return took;
       if (i) best = Math.min(best, took);
     }
@@ -334,6 +389,7 @@ export function create(canvas, { calm = false, names = {} } = {}) {
     draw,
     project,
     cost,
+    time,
     setType,
     type,
     place,
@@ -342,17 +398,59 @@ export function create(canvas, { calm = false, names = {} } = {}) {
     world,
     renderer,
     best: small ? 1 : 0,
-    /** Prepares all shaders without stopping the page: for the light of the day and for the night, when nothing throws a shadow. */
-    async compile() {
-      const ready = [post.compile(camera)];
-      renderer.setRenderTarget(post.scene); // shaders for this target are different from those for the screen
-      for (const shadows of [false, true]) {
-        sun.castShadow = shadows;
-        ready.push(renderer.compileAsync(world, camera));
+    /** Prepares all shaders, one after the other, so the page never stops for long: for the light of the day and for the night, when nothing throws a shadow.
+     *  step(0 to 1): how many are ready. rest(): lets the browser breathe */
+    async compile(step, rest) {
+      const seen = new Set();
+      const things = [];
+      world.traverse((o) => {
+        if (!o.material || seen.has(o.material)) return;
+        seen.add(o.material);
+        things.push(o);
+      });
+      const jobs = [];
+      for (const shadows of [false, true])
+        for (const o of things)
+          jobs.push(() => {
+            sun.castShadow = shadows;
+            renderer.setRenderTarget(post.scene); // shaders for this target are different from those for the screen
+            renderer.compile(o, camera, world);
+            renderer.setRenderTarget(null);
+          });
+      const many = renderer.extensions.has('KHR_parallel_shader_compile');
+      const lensReady = many && post.compile(camera); // takes long, so it starts first
+      let last = performance.now();
+      const made = () => renderer.info.programs.length;
+      let asked = made(); // so many are surely ready
+      for (const [i, job] of jobs.entries()) {
+        job();
+        // Some browsers build many at the same time and say when one is ready. The others stop the page when you ask, so there they come in small groups
+        if (!many && (made() >= asked + 3 || i === jobs.length - 1)) {
+          for (const p of renderer.info.programs.slice(asked)) p.getUniforms();
+          asked = made();
+        }
+        step(((i + 1) / jobs.length) * (many ? 0.2 : 0.9));
+        if (many || performance.now() - last < 14) continue; // all at once is much faster where that is possible
+        await rest();
+        last = performance.now();
       }
-      renderer.setRenderTarget(null);
-      await Promise.all(ready);
+      const all = renderer.info.programs;
+      const until = performance.now() + 20000;
+      for (let n = 0; many && n < all.length && performance.now() < until; ) {
+        n = all.filter((p) => p.isReady()).length;
+        step(0.2 + (0.7 * n) / all.length);
+        await rest();
+      }
+      await (lensReady || post.compile(camera));
+      step(1);
     },
+    /** Gives all memory back at once. The browser would do that too, but late, and after a few reloads the computer may have none left */
+    free() {
+      lost = true;
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+    behind,
     setLevel(n) {
       const before = wanted;
       wanted = clamp(n, 0, LEVELS.length - 1);

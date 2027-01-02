@@ -5,8 +5,10 @@
 <meta name="theme-color" content="#0b0d0e">
 <meta property="og:type" content="website"><meta property="og:title" content="Sun engine"><meta property="og:description" content="Follow one line of light through a solar power plant, then run the machines yourself."><meta property="og:image" content="assets/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A red sun behind the tower of a solar power plant"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="logo/sun-engine-small.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-180.png"><link rel="manifest" href="site.webmanifest">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://api.fontshare.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link data-font rel="stylesheet" media="print" onload="this.media='all'" href="https://api.fontshare.com/v2/css?f[]=nippo@400&display=swap"><link data-font rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&family=IBM+Plex+Sans+JP&display=swap"><link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://cdn.fontshare.com" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.fontshare.com/wf/U7JSLDUPOD4CH2AU5H6SM6CTOVK6PG6Z/SNDLV7SPHQN4WOXGU7TVOIAJHZT4EK44/VRZUBY2RFQGFI5FK7Z6TUCJRE5WBEFEN.woff2"><link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/ibmplexsans/v23/zYXGKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1swZSAXcomDVmadSD6llDB6g4.woff2">
+<style>@font-face{font-family:Nippo;font-weight:400;font-display:swap;src:url(https://cdn.fontshare.com/wf/U7JSLDUPOD4CH2AU5H6SM6CTOVK6PG6Z/SNDLV7SPHQN4WOXGU7TVOIAJHZT4EK44/VRZUBY2RFQGFI5FK7Z6TUCJRE5WBEFEN.woff2) format('woff2')}@font-face{font-family:'IBM Plex Sans';font-weight:400;font-display:swap;src:url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXGKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1swZSAXcomDVmadSD6llDB6g4.woff2) format('woff2')}</style>
+<link data-font rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP&display=swap"><link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","gsap":"https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"><link rel="modulepreload" href="src/main.js">
 <link rel="modulepreload" href="src/app.js">
@@ -24,6 +26,7 @@
 <link rel="modulepreload" href="src/site/ending.js">
 <link rel="modulepreload" href="src/site/flight.js">
 <link rel="modulepreload" href="src/site/mark.js">
+<link rel="modulepreload" href="src/site/music.js">
 <link rel="modulepreload" href="src/site/opening.js">
 <link rel="modulepreload" href="src/site/places.js">
 <link rel="modulepreload" href="src/site/quality.js">
@@ -49,7 +52,8 @@
 <header id="bar">
   <a id="home" href="#film" aria-label="Sun engine, back to the light"><svg viewBox="-50 -50 100 100" aria-hidden="true"></svg></a>
   <nav aria-label="Main"><a href="#plan">Plan</a><a href="#now">Right now</a><a href="#facts">Facts</a></nav>
-  <button id="sound" class="plain" aria-pressed="false" title="Turn the sound on"><svg viewBox="0 0 24 16" aria-hidden="true"><path class="flat" d="M0 8H24"/><path class="wave" d="M0 8L3 3L9 13L15 3L21 13L24 8"/></svg>Sound</button>
+  <button id="sound" class="plain" aria-pressed="false" title="Turn the sound on"><svg viewBox="0 0 24 16" aria-hidden="true"><path class="flat" d="M0 8H24"/><path class="wave" d="M0 8L3 3L9 13L15 3L21 13L24 8"/></svg><span>Sound</span></button>
+  <button id="music" class="plain" aria-pressed="false" title="Turn the music on"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6 14V3H15V12"/><path class="head" d="M2 12H6V16H2ZM11 10H15V14H11Z"/><path class="off" d="M17 1L1 17"/></svg><span>Music</span></button>
   <i id="along" aria-hidden="true"></i>
 </header>
 
@@ -100,11 +104,11 @@
       <div class="row"><dt>The neighbours</dt><dd>I know of no place with a sun clock, a stepped well and a salt tower inside one wall. Here they belong together because each one lives from the sun or the rain.</dd><dd class="fig" data-fig="ring" aria-hidden="true"></dd></div>
     </dl></section>
     <section><h3>The sound</h3><dl>
-      <div class="row"><dt>No recordings</dt><dd>The browser makes every sound while you watch. The tones are built from 50 Hz, the beat of the grid, and its multiples. Wind, fire and steam are made from noise.</dd><dd class="fig" data-fig="waves" aria-hidden="true"></dd></div>
+      <div class="row"><dt>Made live</dt><dd>The browser makes every sound of the plant while you watch. The tones are built from 50 Hz, the beat of the grid, and its multiples. Wind, fire and steam are made from noise. In the music the plant is the band: turbine blades, steam, pipes and water. Only its melody and low hits come from a song.</dd><dd class="fig" data-fig="waves" aria-hidden="true"></dd></div>
     </dl></section>
     <a id="live" class="band" href="#now"><span class="what"><b>Right now, <span id="livetime"></span></b><span><span id="livesay"></span> Hot tank: <span id="livefull"></span>.</span><em class="button">Look at the plant</em></span><span class="fig" data-fig="today" aria-hidden="true"></span></a>
     <p class="by">Imagined and made by <span class="me">Asad&nbsp;Khan</span>.</p>
-    <p class="code">2026. Built with <a href="https://threejs.org">three.js</a> and <a href="https://gsap.com">GSAP</a>, without any 3D models: every machine is drawn by code. Set in <a href="https://www.fontshare.com/fonts/nippo">Nippo</a> and <a href="https://fonts.google.com/specimen/IBM+Plex+Sans+JP">IBM Plex Sans JP</a>.</p>
+    <p class="code">2026. Built with <a href="https://threejs.org">three.js</a> and <a href="https://gsap.com">GSAP</a>, without any 3D models: every machine is drawn by code. Set in <a href="https://www.fontshare.com/fonts/nippo">Nippo</a> and <a href="https://fonts.google.com/specimen/IBM+Plex+Sans+JP">IBM Plex Sans JP</a>. Melody: London View by BM (OTP), instrumental.</p>
     <p class="go"><a class="button" href="#film">Back to the light</a></p>
   </div></article>
 
@@ -112,7 +116,90 @@
 </main>
 
 <div id="wipe" aria-hidden="true"><i></i><i></i><b></b></div>
-<div id="intro" aria-hidden="true"><i></i><i></i><div id="glow"></div><div id="intromark"><svg id="ray" viewBox="-50 -50 100 100"><path pathLength="1"/><path pathLength="1"/><path pathLength="1"/></svg></div><svg id="ember" viewBox="-50 -50 100 100"><path d="M3.935 -9.5L9.5 -3.935L9.5 3.935L3.935 9.5L-3.935 9.5L-9.5 3.935L-9.5 -3.935L-3.935 -9.5Z"/><path class="flash" d="M3.935 -9.5L9.5 -3.935L9.5 3.935L3.935 9.5L-3.935 9.5L-9.5 3.935L-9.5 -3.935L-3.935 -9.5Z"/></svg></div>
+<div id="intro"><i></i><i></i><div id="mirrors" aria-hidden="true"></div><div id="glow"></div><div id="intromark"><svg id="ray" viewBox="-50 -50 100 100"><path pathLength="1"/><path pathLength="1"/><path pathLength="1"/></svg></div><svg id="ember" viewBox="-50 -50 100 100"><path d="M3.935 -9.5L9.5 -3.935L9.5 3.935L3.935 9.5L-3.935 9.5L-9.5 3.935L-9.5 -3.935L-3.935 -9.5Z"/><path class="flash" d="M3.935 -9.5L9.5 -3.935L9.5 3.935L3.935 9.5L-3.935 9.5L-9.5 3.935L-9.5 -3.935L-3.935 -9.5Z"/></svg><div id="load" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><b>0</b><span></span></div></div>
+<script>
+// The loading screen: the plant from straight above. One mirror after another catches the sun and flips over, from the inside out.
+// The three rows turn against each other, always by one of their eight sides, so they fit together again after every step.
+// It starts before everything else, so it stands in this file and waits for nothing.
+// Every number is real. The first part counts the files that have arrived, the second part is told by site/opening.js.
+(function () {
+  const $ = (q) => document.querySelector(q);
+  const FILES = 0.45; // this much of the whole is for the files
+  const field = $('#mirrors');
+  const text = $('#load');
+
+  // Three rows of mirrors on eight sides, like the field of the plant
+  const A = Math.tan(Math.PI / 8);
+  for (const [r, n] of [[25, 24], [33, 32], [41, 40]]) {
+    let row = '';
+    for (let i = 0; i < n; i++) {
+      const k = ((i + 0.5) / n) * 8;
+      const y = ((k % 1) * 2 - 1) * r * A * 0.94; // along its side
+      row += `<g transform="rotate(${Math.floor(k) * 45}) translate(${r} ${y.toFixed(2)})"><rect x="-1.5" y="-1.9" width="3" height="3.8"/></g>`;
+    }
+    field.insertAdjacentHTML('beforeend', `<svg viewBox="-50 -50 100 100">${row}</svg>`);
+  }
+  const parts = [...field.querySelectorAll('rect')];
+
+  let goal = 0;
+  let shown = 0;
+  let lit = 0;
+  let last = 0;
+  let running = false;
+  function draw(ms) {
+    // The number runs up to what is really done, but never further
+    const dt = Math.min(0.1, (ms - last) / 1000);
+    last = ms;
+    shown = Math.min(goal, shown + Math.max((goal - shown) * 7, 0.12) * dt);
+    for (const n = Math.round(shown * parts.length); lit < n; lit++) parts[lit].setAttribute('class', 'on');
+    const whole = String(Math.floor(shown * 100 + 0.001));
+    if (text.firstChild.textContent !== whole) text.firstChild.textContent = whole;
+    running = shown < goal && text.isConnected;
+    if (running) requestAnimationFrame(draw);
+  }
+  /** done: 0 to 1, how much of everything is ready. what: what happens now. */
+  function loading(done, what) {
+    goal = Math.max(goal, done);
+    $('#intro')?.style.setProperty('--heat-up', goal.toFixed(3));
+    text.setAttribute('aria-valuenow', Math.round(goal * 100));
+    if (what) text.lastChild.textContent = what;
+    if (running) return;
+    running = true;
+    last = performance.now();
+    requestAnimationFrame(draw);
+  }
+  loading.work = (done, what) => loading(FILES + (1 - FILES) * done, what);
+  /** Everything is ready: shows 100 at once, in case the number is still on its way. */
+  loading.full = () => {
+    goal = shown = 1;
+    draw(performance.now());
+  };
+  window.loading = loading;
+  loading(0, 'Bringing the parts');
+
+  // The letters are only shown in their real font. After two seconds any font is better than none
+  const show = () => text.classList.add('on');
+  document.fonts?.load('400 40px Nippo', '0').then(show, show);
+  setTimeout(show, 2000);
+
+  // The files. The 3D library is by far the biggest, so it counts for more
+  const wanted = new Map([...document.querySelectorAll('link[rel=modulepreload]')].map((l) => [l.href, l.href.includes('three') ? 20 : 1]));
+  const all = [...wanted.values()].reduce((a, b) => a + b, 0);
+  let here = 0;
+  const arrived = (list) => {
+    for (const { name } of list) {
+      here += wanted.get(name) ?? 0;
+      wanted.delete(name);
+    }
+    loading((FILES * here) / all, wanted.size ? '' : goal <= FILES ? 'Building the plant' : '');
+  };
+  try {
+    new PerformanceObserver((l) => arrived(l.getEntries())).observe({ type: 'resource', buffered: true });
+  } catch {
+    /* an old browser: then the number starts with the second part */
+  }
+})();
+</script>
 <div id="nogl" hidden><h2>Sun engine</h2><p>This film needs WebGL 2, and this browser cannot run it. Try a current version of Chrome, Edge, Firefox or Safari.</p></div>
 <noscript><div id="nojs"><h2>Sun engine</h2><p>This site is a film drawn live by your computer. It needs JavaScript.</p></div></noscript>
 <div id="length"></div>

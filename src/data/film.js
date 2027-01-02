@@ -108,6 +108,29 @@ export const CUES = {
   nightMenu: 0.3534,
 };
 
+// The music of the film. From the moment "at" on, the four layers are this loud, 0 to 1. What they are: see site/music.js.
+// slow: how slowly it changes, in seconds (usually 1.4). open: cuts off everything above this tone, in Hz.
+// prettier-ignore
+export const MIX = [
+  { at: 0,      tune: 0.8,  band: 0,    hum: 0,    bass: 0 },                 // sunrise: only the melody, far away
+  { at: 0.0701, tune: 0.8,  band: 0.2,  hum: 0.5,  bass: 0 },                 // the head gets hot: the grid wakes up
+  { at: 0.1016, tune: 0.85, band: 0.45, hum: 0.8,  bass: 0 },                 // the tower: the plant begins to play
+  { at: 0.175,  tune: 0.8,  band: 0.8,  hum: 0.8,  bass: 0.5 },               // the fall out of the hot head
+  { at: 0.2371, tune: 0.7,  band: 0.7,  hum: 1,    bass: 0.4, open: 2600 },   // the salt tanks: warm and dark
+  { at: 0.2904, tune: 1,    band: 0.3,  hum: 0.5,  bass: 0 },                 // the sun clock
+  { at: 0.3261, tune: 0.5,  band: 0,    hum: 0.2,  bass: 0, slow: 0.7 },      // the evening: everybody holds their breath
+  { at: 0.3506, tune: 0.8,  band: 0.9,  hum: 1,    bass: 0.9, slow: 0.25 },   // night: the plant runs by itself
+  { at: 0.4206, tune: 0.7,  band: 1.2,  hum: 1,    bass: 1 },                 // the turbine: everybody plays
+  { at: 0.4801, tune: 1,    band: 0.25, hum: 0.5,  bass: 0 },                 // out into the air
+  { at: 0.6182, tune: 1,    band: 0.7,  hum: 0.7,  bass: 0.5 },               // out of the top with the steam
+  { at: 0.6932, tune: 0.9,  band: 0.35, hum: 0.5,  bass: 0, open: 900 },      // down in the well: under water
+  { at: 0.7478, tune: 1,    band: 0.9,  hum: 0.9,  bass: 0.9, slow: 0.3 },    // the light leaps out
+  { at: 0.8092, tune: 1,    band: 0.4,  hum: 0.9,  bass: 0.2 },               // the sleeping town
+  { at: 0.8756, tune: 1,    band: 0.9,  hum: 0.9,  bass: 0.7 },               // up and away
+  { at: 0.9195, tune: 1,    band: 1.1,  hum: 1,    bass: 1 },                 // the ring from above, until the logo
+];
+export const LOGO = 0.992; // here the music stops and the logo has its hit
+
 // Sounds at one moment of the film
 export const ACCENTS = [
   [0.175, 'flight'],

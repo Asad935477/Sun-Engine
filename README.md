@@ -1,8 +1,26 @@
 # Sun engine
 
+![The plant at sunrise, with the words Sun engine behind the tower](docs/images/start.jpg)
+
 A solar power plant that runs all night on this morning's sun. Scroll and follow one line of light through it, or step inside eight machines and run them yourself.
 
 Made by Asad Khan, 2026.
+
+## What is inside
+
+- **The film.** One day in the plant, from sunrise to the lights of the town at night. You move through it by scrolling, or let it play.
+- **Eight machines.** Mirrors, tower, salt tanks, steam maker, turbine, cooling tower, stepped well and sun clock. You run each one by hand, and some can be taken apart.
+- **The plan.** The whole plant from straight above.
+- **Right now.** The plant at the time of your own clock.
+- **Facts.** The real numbers behind it, with their sources.
+- **Sound.** The browser makes the sounds of the plant while you listen, and the music follows the film. Both can be turned off.
+
+| | |
+| --- | --- |
+| ![A ray of light over the mirrors](docs/images/mirrors.jpg) | ![Glowing salt in an open tank](docs/images/salt.jpg) |
+| ![The town at night, drawn in lines](docs/images/night.jpg) | ![The turbine with its steam valve](docs/images/turbine.jpg) |
+
+There are no 3D models: every machine is drawn by code, with [three.js](https://threejs.org) and [GSAP](https://gsap.com).
 
 ## Run it
 
@@ -14,88 +32,27 @@ python -m http.server 5178
 
 Then open http://localhost:5178
 
+You need to be online, because the two libraries and the fonts come from the internet.
+
 ## Put it online
 
 Upload this folder as it is. On Vercel choose "Other" as the framework and leave the build command empty. `404.html` is picked up by itself.
 
 Then open `index.html` and change `assets/share.jpg` in the `og:image` line to the full address, for example `https://your-address/assets/share.jpg`. Some apps show no picture in a shared link without it.
 
-## Where things are
+## Browsers
 
-```
-index.html        all texts, and the order the pages stand in
-style.css         how the texts, buttons and pages look
-src/
-  main.js         starts everything and runs every picture. Read this first
-  app.js          short helpers and what every file has to know
-  math.js         clamp, mix, follow, spring
+It needs WebGL 2, which all current browsers have. It was tested in Firefox and Edge on Windows. Safari and real phones are not tested yet.
 
-  data/           change the site here, no other code needed
-    film.js       the film as a table: camera, time of day, chapters
-    machines.js   the eight machines: texts, sliders, numbers, tasks
-    names.js      the names in English and Japanese
-    marks.js      the small signs of the machines
+The site measures the device before it opens and chooses a picture quality that suits it. Visitors who asked their device for less motion get no opening.
 
-  world/          the 3D plant. Knows nothing about pages
-    state.js      what one picture is made of: a "state"
-    engine.js     draws a state
-    film.js       turns the table of the film into states
-    plant.js      builds the machines, the wall, the land and the town
-    parts.js      the parts they are made of: solids together with their lines
-    materials.js  the shaders: day and night, lines, sky, melting
-    mirrors.js, sphere.js     mirrors, and the ball of light around the head of the tower
-    beam.js, drift.js, strings.js    the line of light, steam and dust, the strings of the cooling tower
-    lens.js       soft focus, glow, grain
+## More
 
-  pages/          one file for every place you can go
-    film.js  machine.js  plan.js  now.js  facts.js  tour.js
-
-  site/           everything around the pages
-    places.js     the list of places and how to get from one to the next
-    flight.js     the camera flights between them
-    opening.js, ending.js, wipe.js, mark.js      the logo and its scenes
-    scroll.js, turn.js                           soft scrolling, looking around
-    sound.js, soundbutton.js                     the sounds, and the button
-    quality.js    finds the picture quality that suits a device
-```
-
-**How it works in one sentence:** in every picture the page you are on makes a state (`world/state.js`), `site/flight.js` blends it with the last one if you are on the way, and `world/engine.js` draws it.
-
-## Common changes
-
-| I want to                            | Do this                                                                                                                 |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| move the camera in the film          | change a row in `SHOTS` in `src/data/film.js`, then open `?p=0.35` with the moment you changed                          |
-| make a chapter come earlier or later | `from` and `to` in `CHAPTERS`, same file                                                                                |
-| change a text of a machine           | `lead`, `tags` or `say` in `src/data/machines.js`                                                                       |
-| add a machine                        | build it in `plant.js`, add its name and height to `PARTS` in `state.js`, then its entry in `machines.js`. All steps: handbook, chapter 5               |
-| add a page                           | a new file in `src/pages/` with `run(dt, time)`, one line in `PLACES` in `src/site/places.js`, its part in `index.html` |
-| make flights faster or slower        | `time` in `src/site/flight.js`                                                                                          |
-| change a colour                      | the first lines of `style.css` and of `src/world/materials.js`                                                          |
-
-When you add a file, add it to the `modulepreload` lines in `index.html` too. The site works without that, but loads faster with it. The code is formatted with [Prettier](https://prettier.io), its settings are in `.prettierrc.json`.
-
-The scroll does not follow the times in `SHOTS` evenly. It gives a moment more room when the camera has much to do in it, so the film never stops and never rushes. `makePace` in `src/world/film.js` works that out by itself, so you never have to.
-
-## Keeping it smooth
-
-These things made it stutter once. Please keep them in mind when you change something:
-
-- **Building the plant needs the whole computer.** So nothing moves smoothly while it is built: the ember only gets hotter, step by step. The logo comes after that, and the plant is not drawn until the cut opens.
-- **A camera that looks almost straight up or down spins easily.** If its direction passes the vertical, the picture turns around itself in an instant. In `src/data/film.js` keep it looking a little to the same side in every row.
-- **GSAP rounds pixel values to whole numbers.** A line that is 1 long then jumps from nothing to finished. Use `autoRound: false`, a longer line, or `element.animate()` like `src/site/opening.js`.
-- **Changing the picture quality takes about a tenth of a second.** `src/site/quality.js` does it before the site opens or while nothing moves.
-- **Late pictures do not mean a slow device.** The browser also slows down a window in the background. So the quality only changes after a real measurement.
-- **Never change a CSS variable on the whole page in every picture.** The browser then works out every element again and stops for a moment every few seconds. Change `transform` or `opacity` on the one element.
-- **No `filter: blur` or `drop-shadow` on something that moves.** Two wide, faint lines behind the bright one look the same.
-
-## Test addresses
-
-- `?p=0.35` opens the film at one moment, from 0 to 1
-- `?quick` skips the opening, for example `?quick#turbine`
-- `?quick&test` also measures the device like the opening does. `site.costs` and `site.e.level` in the console show the result
-- `?debug` keeps the opening and puts `window.site` in the console
-
-## Used here
-
-[three.js](https://threejs.org) and [GSAP](https://gsap.com), loaded from jsDelivr. Fonts: [Nippo](https://www.fontshare.com/fonts/nippo) from Fontshare and [IBM Plex Sans](https://fonts.google.com/specimen/IBM+Plex+Sans) from Google Fonts. The facts behind the numbers are on the page "Facts".
+| | |
+| --- | --- |
+| [docs/how-it-works.md](docs/how-it-works.md) | where everything is, and how to change it |
+| [docs/speed.md](docs/speed.md) | what keeps it smooth |
+| [CHANGELOG.md](CHANGELOG.md) | what is new |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | reporting problems and working on it |
+| [CREDITS.md](CREDITS.md) | libraries, fonts, music |
+| [LICENSE.md](LICENSE.md) | what you may do with it |

@@ -182,7 +182,7 @@ export const tourPage = {
     S.shift = [((mid / 2) * H) / W, mid / 2];
     const drawn = flight.draw(S, time, dt);
     // What stands on the dark side turns light
-    for (const q of [$('#home'), ...$$('a', nav), sound.button]) {
+    for (const q of [$('#home'), ...$$('a', nav), ...sound.buttons]) {
       const r = q.getBoundingClientRect();
       const side = r.left + r.width / 2 - W / 2 - (H / 2 - r.top - r.height / 2);
       q.classList.toggle('neg', !app.engine.portrait && side > (mid + (drawn.cut ?? cut)) * H);

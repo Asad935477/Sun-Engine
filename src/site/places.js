@@ -9,6 +9,7 @@ import { planPage } from '../pages/plan.js';
 import { endTour, tourPage } from '../pages/tour.js';
 import { flight } from './flight.js';
 import { softScroll } from './scroll.js';
+import { sound } from './soundbutton.js';
 import { resetTurn } from './turn.js';
 import { wipe } from './wipe.js';
 
@@ -73,6 +74,7 @@ export function show(id) {
   from.page.leave?.();
   app.mode = id;
   body.dataset.at = id;
+  sound.go(id);
   for (const el of new Set(Object.values(PLACES).map((q) => q.el))) $('#' + el).hidden = el !== to.el;
   document.documentElement.classList.toggle('still', id !== 'film');
   body.classList.toggle('turn', !!to.turn);

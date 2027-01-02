@@ -15,6 +15,17 @@ const bursting = gsap.parseEase('expo.out');
 const opening = gsap.parseEase('expo.inOut');
 const part = (t, from, long) => Math.min(1, Math.max(0, (t - from) / long)); // how much of a step is done at the time t
 
+// What happens while you wait. The numbers belong to step() in site/quality.js and main.js
+const JOBS = [
+  [0.1, 'Building the plant'],
+  [0.4, 'Mixing light and shadow'],
+  [0.84, 'Walking through it once'],
+  [1, 'Testing your computer'],
+];
+
+// The shaders take most of the time, so they get most of the way
+const SHARE = (d) => (d < 0.15 ? d : d < 0.4 ? 0.15 + (d - 0.15) * 2.4 : 0.75 + ((d - 0.4) / 0.6) * 0.25);
+
 // ---------------------------------------------------------------- the times, in seconds
 const FALL = 0.24; // the slash starts to fall. Before that the ember draws itself together
 const HIT = FALL + 0.22; // it goes through the ember, and the halves burst out
@@ -62,7 +73,8 @@ export async function playOpening({ work, ready, open }) {
   const rings = build();
   const ember = $('#ember');
   const glow = $('#glow');
-  await work((done) => box.style.setProperty('--heat-up', done));
+  const say = window.loading;
+  await work((done) => say.work(SHARE(done), JOBS.find(([until]) => done < until)?.[1] ?? 'Sunrise'));
   ready();
   for (let i = 0; i < 3; i++) await breath(); // the first picture is there, behind the black halves
   if (calm) {
@@ -72,6 +84,8 @@ export async function playOpening({ work, ready, open }) {
   }
   app.covered = true;
   await calmDown();
+  say.full();
+  await new Promise((r) => setTimeout(r, 260)); // long enough to see that it is complete
 
   const u = $('#intromark').offsetWidth / 100;
   const d = outside();
@@ -89,6 +103,13 @@ export async function playOpening({ work, ready, open }) {
         opacity: t < HIT ? 0 : 1,
       };
     });
+  // All the light runs into the ember
+  play($('#mirrors'), (t) => {
+    const k = falling(part(t, 0, FALL + 0.12));
+    return { transform: `scale(${1 - 0.8 * k}) rotate(${-20 * k}deg)`, opacity: 1 - part(t, FALL - 0.06, 0.16) };
+  });
+  at(HIT).then(() => $('#mirrors').remove()); // nobody sees them any more, so they must not go on turning
+  play($('#load'), (t) => ({ opacity: 1 - part(t, 0.05, 0.25) }));
   const together = (t) => 1 - 0.24 * soft(part(t, 0, HIT)) + 0.24 * bursting(part(t, HIT, 0.5));
   play(ember, (t) => ({ transform: `scale(${together(t) * (1 - falling(part(t, OPEN + 0.1, 0.4)))})` }));
   play($('.flash', ember), (t) => ({
@@ -107,8 +128,12 @@ export async function playOpening({ work, ready, open }) {
 
   await at(OPEN - 0.1);
   app.covered = false;
+  app.cutting = true;
+  const touched = () => (app.cutting = false);
+  for (const n of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'scroll']) addEventListener(n, touched, { once: true, passive: true });
   await at(0.1);
   open();
   await over;
+  app.cutting = false;
   box.remove();
 }

@@ -299,14 +299,14 @@ button:focus-visible,
   line-height: 1;
 }
 #bar nav,
-#bar #sound {
+#bar :is(#sound, #music) {
   height: 48px;
   background: var(--bg);
 }
-[data-at='tour']:not(.tall) :is(nav, #sound) {
+[data-at='tour']:not(.tall) :is(nav, #sound, #music) {
   background: none !important;
 }
-[data-at='tour']:not(.tall) :is(nav:not(:has(a:not(.neg))), #sound.neg) {
+[data-at='tour']:not(.tall) :is(nav:not(:has(a:not(.neg))), #sound.neg, #music.neg) {
   background: var(--ink) !important;
 }
 #bar nav a {
@@ -318,14 +318,16 @@ button:focus-visible,
   text-decoration-thickness: 2px;
   text-underline-offset: 0.35em;
 }
-#sound {
+:is(#sound, #music) {
   font-size: 18px;
   gap: 9px;
   padding: 0 20px 0 12px;
   clip-path: var(--cut);
 }
-#bar #sound:hover {
-  color: var(--heat);
+@media (hover: hover) {
+  #bar :is(#sound, #music):hover {
+    color: var(--heat);
+  }
 }
 #sound svg {
   width: 24px;
@@ -351,6 +353,36 @@ button:focus-visible,
 #sound[data-state='waiting'] svg {
   animation: wait 1s ease-in-out infinite alternate;
 }
+#sound {
+  clip-path: none;
+  padding-right: 12px;
+}
+#music svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+#music .head {
+  fill: currentColor;
+}
+#music .off {
+  stroke: var(--heat);
+  display: none;
+}
+#music[data-state='off'] .off {
+  display: block;
+}
+#music[data-state='off'] path:not(.off) {
+  opacity: 0.5;
+}
+#music[data-state='on'] svg {
+  color: var(--heat);
+}
+#music[data-state='waiting'] svg {
+  animation: wait 1s ease-in-out infinite alternate;
+}
 @keyframes wait {
   to {
     opacity: 0.25;
@@ -361,7 +393,7 @@ button:focus-visible,
   --bg: var(--ink);
 }
 /* The logo at the end is alone in the picture */
-.over #bar :is(nav, #sound) {
+.over #bar :is(nav, #sound, #music) {
   background: none;
 }
 
@@ -1337,6 +1369,130 @@ body:not(.wait) #intro {
 #intro {
   --heat-up: 0;
 }
+/* The loading screen. Its script stands in index.html */
+#mirrors {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(76vh, 88vw);
+  height: min(76vh, 88vw);
+  translate: -50% -50%;
+  will-change: transform, opacity;
+}
+/* Each row is a picture of its own that only turns, so it goes on moving while the computer is busy with the plant */
+#mirrors svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  --way: 1;
+  animation: lock 12.8s cubic-bezier(0.7, 0, 0.2, 1) infinite;
+  will-change: rotate;
+}
+#mirrors svg:nth-child(2) {
+  --way: -1;
+  animation-delay: 0.12s;
+}
+#mirrors svg:nth-child(3) {
+  animation-delay: 0.24s;
+}
+@keyframes lock {
+  0% {
+    rotate: 0deg;
+  }
+  6.25%,
+  12.5% {
+    rotate: calc(var(--way) * 45deg);
+  }
+  18.75%,
+  25% {
+    rotate: calc(var(--way) * 90deg);
+  }
+  31.25%,
+  37.5% {
+    rotate: calc(var(--way) * 135deg);
+  }
+  43.75%,
+  50% {
+    rotate: calc(var(--way) * 180deg);
+  }
+  56.25%,
+  62.5% {
+    rotate: calc(var(--way) * 225deg);
+  }
+  68.75%,
+  75% {
+    rotate: calc(var(--way) * 270deg);
+  }
+  81.25%,
+  87.5% {
+    rotate: calc(var(--way) * 315deg);
+  }
+  93.75%,
+  100% {
+    rotate: calc(var(--way) * 360deg);
+  }
+}
+#mirrors rect {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.22;
+  opacity: 0.3;
+}
+#mirrors .on {
+  fill: var(--line);
+  opacity: 1;
+  animation: flip 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes flip {
+  0% {
+    transform: scaleX(0.08);
+    fill: var(--heat);
+    stroke: var(--heat);
+  }
+  55% {
+    fill: var(--heat);
+    stroke: var(--heat);
+  }
+}
+/* The core grows with everything that is ready. At the end it has exactly the size the opening starts with */
+#ember {
+  scale: calc(0.5 + 0.5 * var(--heat-up, 0));
+  transition: scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#load {
+  position: absolute;
+  left: var(--load-edge, clamp(18px, 3vw, 46px));
+  bottom: clamp(18px, 4vh, 40px);
+  color: var(--line);
+  opacity: 0;
+  will-change: opacity;
+}
+#load.on {
+  opacity: 1;
+}
+#load b {
+  display: block;
+  font: 400 clamp(64px, 13vh, 132px) / 0.8 Nippo, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#load b::after {
+  content: '%';
+  font-size: 0.42em;
+  margin-left: 0.08em;
+}
+#load span {
+  display: block;
+  margin-top: 18px;
+  font: 400 17px / 1.3 'IBM Plex Sans', sans-serif;
+}
+@media (prefers-reduced-motion: reduce) {
+  #mirrors svg,
+  #mirrors .on {
+    animation: none;
+  }
+}
 #ember path {
   fill: var(--heat);
   opacity: calc(0.3 + 0.7 * var(--heat-up));
@@ -1479,7 +1635,7 @@ body:not(.wait) #intro {
     background: var(--bg);
   }
   #bar nav,
-  #bar #sound {
+  #bar :is(#sound, #music) {
     background: none;
     padding: 0;
     clip-path: none;
@@ -1488,14 +1644,30 @@ body:not(.wait) #intro {
     gap: 16px;
     font-size: 16px;
   }
-  #sound {
+  :is(#sound, #music) {
     font-size: 16px;
     margin-left: 18px;
     gap: 6px;
   }
   #sound svg {
-    width: 18px;
-    height: 12px;
+    width: 20px;
+    height: 14px;
+  }
+  /* Only the icons. The words are still there for screen readers */
+  #bar :is(#sound, #music) {
+    width: 40px;
+    justify-content: center;
+    margin-left: 0;
+  }
+  #bar #sound {
+    margin-left: 8px;
+  }
+  :is(#sound, #music) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   [data-at='film'] #along {
     display: block;
@@ -1545,6 +1717,7 @@ body:not(.wait) #intro {
     display: none;
   }
   #intromark,
+  #mirrors,
   #glow,
   #ember {
     top: 42%;
@@ -1770,7 +1943,7 @@ body:not(.wait) #intro {
     gap: 13px;
     font-size: 15px;
   }
-  #sound {
+  :is(#sound, #music) {
     font-size: 15px;
     margin-left: 14px;
   }
@@ -1833,7 +2006,7 @@ body:not(.wait) #intro {
     --pad: 18px;
   }
   #bar nav,
-  #sound {
+  :is(#sound, #music) {
     font-size: 16px;
   }
   #home {
@@ -1881,7 +2054,7 @@ body:not(.wait) #intro {
     font-size: 16px;
   }
   #bar nav,
-  #bar #sound {
+  #bar :is(#sound, #music) {
     height: 40px;
   }
   #room .head {
@@ -2030,7 +2203,7 @@ body:not(.wait) #intro {
     font-size: 14px;
     white-space: nowrap;
   }
-  #sound {
+  :is(#sound, #music) {
     font-size: 14px;
     margin-left: 11px;
   }
@@ -2044,7 +2217,7 @@ body:not(.wait) #intro {
   #bar {
     padding: 0 12px;
   }
-  #sound {
+  :is(#sound, #music) {
     font-size: 13px;
     margin-left: 9px;
   }

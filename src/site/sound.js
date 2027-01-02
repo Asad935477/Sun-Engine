@@ -1,9 +1,11 @@
-// The sound of the plant. Nothing is recorded: it is all built here from 50 Hz, the hum of the grid, and its multiples.
+// The sound of the plant. It is all built here, without recordings, from 50 Hz, the hum of the grid, and its multiples.
 import { clamp } from '../math.js';
 
 export const HZ = 50;
+const TUNED = 84.5; // cents. The music is in C sharp minor. 50 Hz lies next to its notes, 52.5 Hz is one of them
 export function makeSound(ctx) {
-  const out = ctx.createGain(),
+  const out = ctx.createGain(), // everything of the plant
+    master = ctx.createGain(), // on and off
     press = ctx.createDynamicsCompressor(),
     t0 = ctx.currentTime,
     rate = ctx.sampleRate;
@@ -11,8 +13,8 @@ export function makeSound(ctx) {
   press.ratio.value = 3;
   press.attack.value = 0.02;
   press.release.value = 0.3;
-  out.gain.value = 0;
-  out.connect(press).connect(ctx.destination);
+  master.gain.value = 0;
+  out.connect(master).connect(press).connect(ctx.destination);
   const gain = (v, to) => {
       const g = ctx.createGain();
       g.gain.value = v;
@@ -60,6 +62,8 @@ export function makeSound(ctx) {
   const room = gain(0.9, out),
     send = gain(1);
   send.connect(hall).connect(room);
+  let tuned = false; // the music plays
+  const voices = []; // every tone, so all of them can be tuned together
   const loop = (b, to, speed = 1) => {
       const s = ctx.createBufferSource();
       s.buffer = b;
@@ -74,6 +78,7 @@ export function makeSound(ctx) {
       o.type = type;
       o.frequency.value = f;
       o.detune.value = detune;
+      voices.push([o, detune]);
       o.connect(to);
       o.start(t0);
       return o;
@@ -110,6 +115,8 @@ export function makeSound(ctx) {
     town: [0.6, 0.34, 0.4, 0.3, 0.3, 0.3, 0.12, 0.12, 0.06, 0.05],
     quiet: [0.22, 0.12, 0.14, 0.1, 0.1, 0.06, 0.04, 0, 0.03, 0],
   };
+  // Some places have little to hear. This lifts them, so the plant is about equally loud everywhere, also under the music
+  const LIFT = { dawn: 1.5, light: 1.5, heat: 0.85, dusk: 1.15, machine: 1.1, air: 1.3, water: 1.35, town: 1.2, quiet: 2.2 };
   // The machines
   const mk = (src, type, f, q, wet = 0.25) => {
     const g = gain(0, out),
@@ -136,8 +143,9 @@ export function makeSound(ctx) {
   humG.connect(gain(0.2, send));
   const rayG = gain(0, out);
   rayG.connect(gain(0.9, send));
+  const sharp = gain(1, rayG); // the two tones that do not fit the music
   [12, 15, 16, 18, 20].forEach((k, i) => {
-    const g = gain(0.1, rayG);
+    const g = gain(0.1, k % 5 ? rayG : sharp);
     tone('sine', HZ * k, g, i * 3);
     const l = ctx.createOscillator(),
       d = gain(0.09);
@@ -193,16 +201,25 @@ export function makeSound(ctx) {
     o.stop(t + long + 0.05);
   };
   return {
-    out,
+    out: master,
     level(v, slow = 0.4, t = ctx.currentTime) {
-      to(out.gain, v, t, slow);
+      to(master.gain, v, t, slow);
+    },
+    /** on: the music plays. Then only the noises of the plant are left here, and every tone fits the music. */
+    tune(on, t = ctx.currentTime) {
+      tuned = on;
+      for (const [o, cents] of voices) to(o.detune, cents + (on ? TUNED : 0), t, 0.4);
+      to(sharp.gain, on ? 0 : 1, t);
+      to(rayG.gain, 0, t);
     },
     // mood: which overtones. near: how close you are to things, 0 to 1
     set(S, mood, near, t = ctx.currentTime) {
       const c = CHORD[mood] ?? CHORD.quiet;
+      to(out.gain, tuned ? 1.15 : (LIFT[mood] ?? 1), t, 0.9);
       bed.forEach((b, i) => {
-        to(b.g.gain, c[i] * 0.105, t, 0.9);
-        to(b.depth.gain, c[i] * 0.045, t, 0.9);
+        const v = tuned ? 0 : c[i]; // the music has its own hum, in tune with the melody
+        to(b.g.gain, v * 0.105, t, 0.9);
+        to(b.depth.gain, v * 0.045, t, 0.9);
       });
       to(
         bedLow.frequency,
@@ -210,7 +227,7 @@ export function makeSound(ctx) {
         t,
         1,
       );
-      to(wind.g.gain, 0.05 + 0.3 * (near.air ?? 0), t, 0.7);
+      to(wind.g.gain, (tuned ? 0.24 : 0.05) + 0.24 * (near.air ?? 0), t, 0.7); // with music the plant has no hum, so there is always some wind
       to(wind.b.frequency, 220 + 420 * (near.air ?? 0), t, 1);
       to(fire.g.gain, 0.55 * (near.fire ?? 0) * S.fire, t);
       to(hiss.g.gain, 0.05 * (near.steam ?? 0) * S.steam, t);
@@ -223,11 +240,13 @@ export function makeSound(ctx) {
       to(shaft.g.gain, 0.6 * sp * clamp(r), t);
       to(shaft.b.frequency, 80 + 260 * r, t);
       to(humG.gain, 0.13 * (near.town ?? 0) * S.town, t, 0.6);
-      to(rayG.gain, 0.1 * (near.rays ?? 0) * S.rays, t, 0.8);
+      to(rayG.gain, tuned ? 0 : 0.1 * (near.rays ?? 0) * S.rays, t, 0.8);
       if (near.water && t > nextDrop) {
         if (nextDrop)
           ping(
-            HZ * [12, 15, 16, 18, 20, 24][(Math.random() * 6) | 0],
+            tuned
+              ? HZ * 1.05 * [12, 16, 18, 24, 27, 32][(Math.random() * 6) | 0]
+              : HZ * [12, 15, 16, 18, 20, 24][(Math.random() * 6) | 0],
             0.05 * near.water * (0.4 + Math.random() * 0.6),
             t + 0.02,
             1,
